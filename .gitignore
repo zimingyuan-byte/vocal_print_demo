@@ -1,0 +1,23 @@
+# 运行时生成内容：录制音频、声纹特征、日志
+data/
+logs/
+
+# HTTPS 自签名证书
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Django
+db.sqlite3
+staticfiles/
+
+# IDE / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

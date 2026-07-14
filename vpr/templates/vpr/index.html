@@ -1,0 +1,105 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>声纹识别系统</title>
+  <link rel="stylesheet" href="{% static 'vpr/style.css' %}">
+</head>
+<body>
+  <header class="page-header">
+    <h1>声纹识别系统</h1>
+    <p class="subtitle">浏览器录音 · {{ audio.sample_rate }}Hz / {{ audio.sample_width_bits }}bit /
+      {% if audio.channels == 1 %}单声道{% else %}{{ audio.channels }}声道{% endif %} WAV</p>
+  </header>
+
+  <main>
+    {% if not register_texts or not test_texts %}
+    <div class="card warning-card">
+      录音文本配置为空，请在项目根目录的 <code>config.json</code> 中配置
+      <code>register_texts</code> / <code>test_texts</code> 后刷新页面。
+    </div>
+    {% endif %}
+
+    <!-- ====================== 声纹注册 ====================== -->
+    <section class="card" id="register-section">
+      <h2><span class="badge badge-register">注册</span> 声纹注册</h2>
+      <div class="form-row">
+        <label for="reg-user-id">用户ID <span class="required">*</span></label>
+        <input type="text" id="reg-user-id" placeholder="请输入用户ID（任意字符串，必填）">
+      </div>
+      <p class="hint">请依次朗读并录制以下 {{ register_texts|length }} 段文本：</p>
+      <ol class="text-list" id="reg-text-list">
+        {% for text in register_texts %}
+        <li class="text-item" data-idx="{{ forloop.counter0 }}">
+          <div class="text-content">{{ text }}</div>
+          <div class="controls">
+            <button type="button" class="btn btn-record">开始录音</button>
+            <button type="button" class="btn btn-stop" disabled>停止</button>
+            <audio controls class="preview" hidden></audio>
+            <span class="status status-empty">未录制</span>
+          </div>
+          <canvas class="wave" width="800" height="56" hidden></canvas>
+        </li>
+        {% endfor %}
+      </ol>
+      <div class="submit-row">
+        <button type="button" class="btn btn-primary" id="reg-submit" disabled>提交注册</button>
+        <span class="result" id="reg-result"></span>
+      </div>
+    </section>
+
+    <!-- ====================== 声纹测试 ====================== -->
+    <section class="card" id="test-section">
+      <h2><span class="badge badge-test">测试</span> 声纹测试</h2>
+      <div class="form-row">
+        <label for="test-user-id">用户ID</label>
+        <input type="text" id="test-user-id" placeholder="可选：指定则只与该用户比对，留空则与全部用户比对">
+      </div>
+      <div class="form-row">
+        <label for="test-threshold">阈值</label>
+        <input type="number" id="test-threshold" min="0" max="1" step="0.01"
+               value="{{ default_threshold }}">
+        <span class="hint-inline">范围 0-1，默认 {{ default_threshold }}</span>
+      </div>
+      <p class="hint">请依次朗读并录制以下 {{ test_texts|length }} 段文本：</p>
+      <ol class="text-list" id="test-text-list">
+        {% for text in test_texts %}
+        <li class="text-item" data-idx="{{ forloop.counter0 }}">
+          <div class="text-content">{{ text }}</div>
+          <div class="controls">
+            <button type="button" class="btn btn-record">开始录音</button>
+            <button type="button" class="btn btn-stop" disabled>停止</button>
+            <audio controls class="preview" hidden></audio>
+            <span class="status status-empty">未录制</span>
+          </div>
+          <canvas class="wave" width="800" height="56" hidden></canvas>
+        </li>
+        {% endfor %}
+      </ol>
+      <div class="submit-row">
+        <button type="button" class="btn btn-primary" id="test-submit" disabled>开始测试</button>
+        <span class="result" id="test-result"></span>
+      </div>
+    </section>
+  </main>
+
+  <!-- 覆盖确认弹窗 -->
+  <div class="modal-mask" id="overwrite-modal" hidden>
+    <div class="modal">
+      <h3>该用户ID已注册</h3>
+      <p id="overwrite-message"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="overwrite-cancel">取消</button>
+        <button type="button" class="btn btn-danger" id="overwrite-confirm">覆盖注册</button>
+      </div>
+    </div>
+  </div>
+
+  {% csrf_token %}
+  {{ audio|json_script:"audio-config" }}
+  <script src="{% static 'vpr/recorder.js' %}"></script>
+  <script src="{% static 'vpr/app.js' %}"></script>
+</body>
+</html>
